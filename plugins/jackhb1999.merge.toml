@@ -1,0 +1,17 @@
+repository = "https://github.com/jackhb1999/merge"
+
+# 0.2.1 is the first version listed here: it keeps the bytes of the working
+# file when a hunk is staged (a missing final newline stays missing, the CR of
+# a CRLF file survives) and treats `+++` and `---` inside a hunk as content.
+# The 0.2.0 release was never listed: it was withdrawn by the registry review.
+[[versions]]
+version = "0.2.1"
+package = "https://github.com/jackhb1999/merge/releases/download/v0.2.1/jackhb1999.merge-0.2.1.oiplugin"
+sha256 = "d401663801387d4a010676eae57ba602a7c25e1bea4b74c7cbc1e76a4dcc7ab6"
+
+# 0.2.2 keeps the page stable (no flicker), windows long diffs, shows one file
+# per tab, refreshes both file lists after git actions, and simplifies loading.
+[[versions]]
+version = "0.2.2"
+package = "https://github.com/jackhb1999/merge/releases/download/v0.2.2/jackhb1999.merge-0.2.2.oiplugin"
+sha256 = "47ac01e1cbb56243610663445e89537caa68463e00b17db811a93cd5c798cfe5"
