@@ -190,6 +190,21 @@ class Annotate(unittest.TestCase):
         )
         self.assertEqual(official, {"id": "openidea.csv"})
 
+    def test_downloads_stay_cumulative_when_a_version_is_replaced(self):
+        reg = self.registry()
+        assets = [
+            {"name": "alice.arthas-0.1.0.oiplugin", "downloadCount": 240},
+            {"name": "alice.arthas-0.2.0.oiplugin", "downloadCount": 1},
+            {"name": "index.json", "downloadCount": 99},
+        ]
+        keep = {"alice.arthas-0.2.0.oiplugin", "index.json"}
+        retired = r.retire({"alice.arthas": 5}, assets, keep, reg.plugins.keys())
+        self.assertEqual(retired, {"alice.arthas": 245})
+        # After the drop only 0.2.0 is published; the retired count keeps the total.
+        index = {"plugins": [{"id": "alice.arthas"}]}
+        (a,) = r.annotate(index, reg, assets[1:], retired)["plugins"]
+        self.assertEqual(a["downloads"], 246)
+
     def test_suggestions_stay_inside_the_project(self):
         for bad in ['["../pom.xml"]', '["/etc/hosts"]', '["*.php"]', '["a//b"]', str([f"f{i}" for i in range(9)])]:
             with self.assertRaises(r.Invalid) as e:

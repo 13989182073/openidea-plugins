@@ -438,8 +438,21 @@ def downloads_by_plugin(assets: list[dict], ids) -> dict[str, int]:
     return out
 
 
-def annotate(index: dict, reg: Registry, assets: list[dict]) -> dict:
+def retire(retired: dict[str, int], assets: list[dict], keep: set[str], ids) -> dict[str, int]:
+    """`retired` plus the downloads of the packages about to be dropped (`assets` not in `keep`):
+    a plugin's count stays cumulative when an update replaces its listed version."""
+    dropped = [a for a in assets if a.get("name") not in keep]
+    out = dict(retired)
+    for plugin, count in downloads_by_plugin(dropped, ids).items():
+        out[plugin] = out.get(plugin, 0) + count
+    return out
+
+
+def annotate(index: dict, reg: Registry, assets: list[dict], retired: dict[str, int] | None = None) -> dict:
     downloads = downloads_by_plugin(assets, reg.plugins.keys())
+    for plugin, count in (retired or {}).items():
+        if plugin in reg.plugins:
+            downloads[plugin] = downloads.get(plugin, 0) + count
     for entry in index.get("plugins", []):
         plugin = reg.plugins.get(entry.get("id"))
         if plugin is None:
@@ -459,8 +472,19 @@ def cmd_annotate(args) -> int:
     reg = load(registry_files())
     assets = json.loads(Path(args.assets).read_text()).get("assets", []) if args.assets else []
     path = Path(args.index)
-    index = annotate(json.loads(path.read_text()), reg, assets)
+    retired = json.loads(Path(args.retired).read_text()) if args.retired and Path(args.retired).exists() else {}
+    index = annotate(json.loads(path.read_text()), reg, assets, retired)
     path.write_text(json.dumps(index, indent=2, ensure_ascii=False) + "\n")
+    return 0
+
+
+def cmd_retire(args) -> int:
+    reg = load(registry_files())
+    assets = json.loads(Path(args.assets).read_text()).get("assets", [])
+    keep = {line.strip() for line in Path(args.keep).read_text().splitlines() if line.strip()}
+    path = Path(args.retired)
+    retired = json.loads(path.read_text()) if path.exists() else {}
+    path.write_text(json.dumps(retire(retired, assets, keep, reg.plugins.keys()), indent=2, sort_keys=True) + "\n")
     return 0
 
 
@@ -478,7 +502,13 @@ def main() -> int:
     a = sub.add_parser("annotate", help="add repository, suggestions, picks and download counts to an index")
     a.add_argument("index")
     a.add_argument("--assets", help="`gh release view index --json assets` output")
+    a.add_argument("--retired", help="downloads of packages no longer published, per plugin")
     a.set_defaults(run=cmd_annotate)
+    t = sub.add_parser("retire", help="add the downloads of the packages about to be dropped to RETIRED")
+    t.add_argument("retired")
+    t.add_argument("--assets", required=True, help="`gh release view index --json assets` output")
+    t.add_argument("--keep", required=True, help="file listing the asset names that stay")
+    t.set_defaults(run=cmd_retire)
     args = parser.parse_args()
     try:
         return args.run(args)
