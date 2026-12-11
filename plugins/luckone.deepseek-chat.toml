@@ -1,0 +1,6 @@
+repository = "https://github.com/13989182073/openidea-deepseek-chat"
+
+[[versions]]
+version = "1.0.1"
+package = "https://github.com/13989182073/openidea-deepseek-chat/releases/download/v1.0.1/luckone.deepseek-chat-1.0.1.oiplugin"
+sha256 = "aa45a1ba14848eedcf02d7c781864053e5af3dabe71e4d6599733bba47d6356b"
